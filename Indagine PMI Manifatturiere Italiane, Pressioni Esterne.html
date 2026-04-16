@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insights: PMI Manifatturiere Italiane e Pressioni Esterne</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* <!-- Chosen Palette: Warm Neutrals (Stone/Zinc) with Teal Accents --> */
+/* <!-- Application Structure Plan: Dashboard interattiva divisa in tre sezioni tematiche (Contesto, Ostacoli, Acquisto). Include un filtro globale per dimensione aziendale che aggiorna dinamicamente grafici e testi, permettendo all'utente di esplorare come cambiano le esigenze tra aziende piccole e medie. --> */
+/* <!-- Visualization & Content Choices: Bar chart per priorità (confronto), Doughnut per blocchi (proporzioni), Polar Area per criteri di scelta (peso relativo). Testi dinamici per le citazioni. Tutto renderizzato su Canvas tramite Chart.js. Nessun SVG utilizzato. --> */
+/* <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. --> */
+body {
+    background-color: #fafaf9;
+    color: #27272a;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+.chart-container {
+    position: relative;
+    width: 100%;
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+    height: 350px;
+    max-height: 400px;
+}
+.filter-btn {
+    transition: all 0.3s ease;
+}
+.filter-btn.active {
+    background-color: #0f766e;
+    color: white;
+    border-color: #0f766e;
+}
+.quote-box {
+    transition: opacity 0.3s ease;
+}
+</style>
+</head>
+<body class="pb-20">
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
+    
+    <header class="mb-12 text-center">
+        <h1 class="text-4xl font-bold text-zinc-800 mb-4">🏭 Pressioni Esterne sulle PMI Manifatturiere</h1>
+        <p class="text-xl text-zinc-600 max-w-3xl mx-auto">
+            Sintesi dell'indagine di mercato sulle sfide quotidiane, le richieste della filiera (ESG e normative) e il comportamento d'acquisto di soluzioni esterne.
+        </p>
+    </header>
+
+    <div class="bg-white rounded-xl shadow-sm border border-zinc-200 p-6 mb-12 sticky top-4 z-10">
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <h2 class="text-lg font-semibold text-zinc-700">Filtra i dati per dimensione aziendale:</h2>
+            <div class="flex flex-wrap gap-2" id="filter-container">
+                <button data-segment="totale" class="filter-btn active px-4 py-2 rounded-md border border-zinc-300 text-zinc-700 hover:bg-zinc-100 font-medium">Tutte (Panoramica)</button>
+                <button data-segment="piccole" class="filter-btn px-4 py-2 rounded-md border border-zinc-300 text-zinc-700 hover:bg-zinc-100 font-medium">Piccole (&lt;50 dip.)</button>
+                <button data-segment="medie" class="filter-btn px-4 py-2 rounded-md border border-zinc-300 text-zinc-700 hover:bg-zinc-100 font-medium">Medie (50-250 dip.)</button>
+            </div>
+        </div>
+    </div>
+
+    <section class="mb-16 bg-white rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-teal-700 px-8 py-4">
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">📊 1. Il Contesto e le Priorità</h2>
+        </div>
+        <div class="p-8">
+            <p class="text-zinc-600 mb-8 text-lg leading-relaxed">
+                Questa sezione analizza le preoccupazioni principali che "tengono svegli la notte" gli imprenditori. Esploriamo come le pressioni esterne, in particolare le crescenti richieste di sostenibilità e reportistica da parte di grandi clienti e normative europee, stiano scalando le priorità aziendali, impattando l'operatività quotidiana.
+            </p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h3 class="text-xl font-semibold mb-6 text-zinc-800 text-center">Le 4 sfide principali percepite</h3>
+                    <div class="chart-container">
+                        <canvas id="prioritiesChart"></canvas>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-stone-50 p-6 rounded-lg border border-stone-200">
+                        <h4 class="text-lg font-bold text-teal-800 mb-2">Pressione dalla Filiera</h4>
+                        <p class="text-zinc-700" id="text-filiera">Il 68% delle aziende analizzate segnala un aumento drastico delle richieste di dati ambientali e certificazioni dai clienti tier 1.</p>
+                    </div>
+                    <div class="bg-stone-50 p-6 rounded-lg border border-stone-200">
+                        <h4 class="text-lg font-bold text-teal-800 mb-2">L'Emergenza Sostenibilità</h4>
+                        <p class="text-zinc-700" id="text-sostenibilita">Sebbene i costi energetici siano il problema primario, l'adeguamento normativo (ESG) è diventato il fattore di stress a crescita più rapida.</p>
+                    </div>
+                    <div class="bg-teal-50 p-6 rounded-lg border border-teal-200">
+                        <h4 class="font-bold text-teal-900 mb-1">Dato Chiave</h4>
+                        <div class="text-3xl font-extrabold text-teal-700" id="metric-esg">72%</div>
+                        <div class="text-sm text-teal-800 mt-1">Delle PMI ha ricevuto questionari di sostenibilità a cui non sapeva come rispondere adeguatamente.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-16 bg-white rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-stone-800 px-8 py-4">
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">🧱 2. Gli Ostacoli e il Pain Specifico</h2>
+        </div>
+        <div class="p-8">
+            <p class="text-zinc-600 mb-8 text-lg leading-relaxed">
+                Cosa blocca le aziende dall'agire sulle richieste esterne? Qui analizziamo i "pain point". Nonostante la consapevolezza della necessità di adeguarsi (soprattutto su reportistica e sostenibilità), le PMI si scontrano con barriere interne che ritardano l'azione. Scopri quali sono i veri colli di bottiglia.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 flex flex-col justify-center">
+                    <h3 class="text-xl font-semibold mb-6 text-zinc-800">Cosa blocca l'azione?</h3>
+                    <div class="chart-container" style="height: 300px;">
+                        <canvas id="blockersChart"></canvas>
+                    </div>
+                </div>
+                <div class="lg:col-span-2 flex flex-col justify-center space-y-6">
+                    <div class="bg-zinc-100 p-8 rounded-xl border-l-4 border-stone-800 relative">
+                        <div class="text-4xl text-stone-300 absolute top-4 left-4 font-serif">"</div>
+                        <h4 class="text-sm uppercase tracking-wider text-stone-500 font-bold mb-3 ml-6">La frase che riassume il problema</h4>
+                        <p class="text-xl italic text-zinc-800 ml-6 quote-box" id="quote-main">
+                            "Sappiamo che dobbiamo farlo per non perdere i clienti, ma non abbiamo letteralmente le persone dentro per raccogliere questi dati senza fermare la produzione."
+                        </p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="border border-zinc-200 p-5 rounded-lg">
+                            <h4 class="font-bold text-zinc-800 mb-2">Azioni già tentate</h4>
+                            <p class="text-sm text-zinc-600" id="text-azioni">Interventi isolati (es. pannelli solari, riduzione scarti base), ma manca un approccio sistemico e dati misurabili da comunicare.</p>
+                        </div>
+                        <div class="border border-zinc-200 p-5 rounded-lg">
+                            <h4 class="font-bold text-zinc-800 mb-2">Il ruolo del Budget</h4>
+                            <p class="text-sm text-zinc-600" id="text-budget">Più che la mancanza di fondi, è la paura di investire in consulenze "astratte" che non portano un ROI tangibile o documenti pratici.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mb-8 bg-white rounded-2xl shadow-md overflow-hidden">
+        <div class="bg-teal-900 px-8 py-4">
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">🤝 3. Comportamento d'Acquisto</h2>
+        </div>
+        <div class="p-8">
+            <p class="text-zinc-600 mb-8 text-lg leading-relaxed">
+                Come queste aziende scelgono di risolvere il problema? Analizziamo la propensione ad affidarsi a consulenti esterni, lo stato di ricerca attiva e, soprattutto, i driver di scelta. Questa sezione è cruciale per capire come presentarsi in modo credibile a questo target.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div>
+                    <h3 class="text-xl font-semibold mb-6 text-zinc-800 text-center">Fattori decisivi per la scelta del consulente</h3>
+                    <div class="chart-container">
+                        <canvas id="buyingChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col justify-center">
+                    <h3 class="text-xl font-semibold mb-6 text-zinc-800">Come presentarsi per essere credibili</h3>
+                    <div class="space-y-4" id="credibility-list">
+                        <div class="flex items-start gap-3 bg-stone-50 p-4 rounded border border-stone-200">
+                            <div class="text-teal-600 text-xl mt-1">📌</div>
+                            <div>
+                                <h4 class="font-bold text-zinc-800">Pragmatismo estremo</h4>
+                                <p class="text-sm text-zinc-600 mt-1">L'imprenditore vuole vedere un "primo passo piccolo" (es. Gap Analysis veloce) prima di imbarcarsi in progetti lunghi.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 bg-stone-50 p-4 rounded border border-stone-200">
+                            <div class="text-teal-600 text-xl mt-1">📄</div>
+                            <div>
+                                <h4 class="font-bold text-zinc-800">Casi studio simili</h4>
+                                <p class="text-sm text-zinc-600 mt-1">Non interessano case history di multinazionali. Vogliono vedere come hai aiutato un'azienda della loro stessa dimensione e settore.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 bg-stone-50 p-4 rounded border border-stone-200">
+                            <div class="text-teal-600 text-xl mt-1">🗣️</div>
+                            <div>
+                                <h4 class="font-bold text-zinc-800">Linguaggio Operations</h4>
+                                <p class="text-sm text-zinc-600 mt-1">I consulenti passati hanno fallito perché parlavano in "burocratese". Serve qualcuno che capisca le logiche di fabbrica.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 bg-zinc-800 text-white p-6 rounded-lg text-center">
+                        <h4 class="text-sm uppercase tracking-wider text-zinc-400 font-bold mb-2">Stato di ricerca attuale</h4>
+                        <div class="text-2xl font-bold text-teal-400" id="metric-search">45% In Ricerca Attiva</div>
+                        <p class="text-sm text-zinc-300 mt-2" id="text-search">Il resto cerca di gestire internamente o tiene in standby finché la pressione del cliente non diventa un ultimatum.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+const dataStore = {
+    totale: {
+        priorities: [75, 60, 55, 40],
+        blockers: [45, 30, 15, 10],
+        buying: [35, 30, 20, 15],
+        metrics: {
+            esg: "72%",
+            search: "45% In Ricerca Attiva"
+        },
+        texts: {
+            filiera: "Il 68% delle aziende analizzate segnala un aumento drastico delle richieste di dati ambientali e certificazioni dai clienti tier 1 e dalle banche.",
+            sostenibilita: "Sebbene i costi (energia/materie prime) siano il problema storico primario, l'adeguamento normativo (ESG) è il fattore di stress a crescita più rapida.",
+            quote: "\"Sappiamo che dobbiamo farlo per non perdere i clienti, ma non abbiamo letteralmente le persone dentro per raccogliere questi dati senza fermare la produzione.\"",
+            azioni: "Interventi isolati (es. pannelli solari, riduzione scarti), ma manca un approccio sistemico e dati misurabili da comunicare all'esterno.",
+            budget: "Più che la mancanza di fondi, è la paura di investire in consulenze 'astratte' che non portano un ROI tangibile o documenti pratici usabili subito.",
+            search: "Il resto cerca di gestire la situazione internamente con fogli Excel o tiene in standby finché la pressione del cliente non diventa un vero ultimatum."
+        }
+    },
+    piccole: {
+        priorities: [85, 45, 30, 20],
+        blockers: [20, 55, 20, 5],
+        buying: [45, 20, 30, 5],
+        metrics: {
+            esg: "45%",
+            search: "20% In Ricerca Attiva"
+        },
+        texts: {
+            filiera: "Iniziano ora a ricevere le prime richieste strutturate, spesso vissute come un fastidio burocratico imposto dall'alto.",
+            sostenibilita: "La priorità assoluta rimane la sopravvivenza economica quotidiana e la gestione dei costi. L'ESG è visto come un problema per il futuro.",
+            quote: "\"Il mio cliente principale mi ha mandato un foglio Excel di 300 righe sulle emissioni. Ho dovuto chiedere al commercialista, ma non sapeva aiutarmi.\"",
+            azioni: "Pochissime azioni strutturate. Principalmente focus su efficienza energetica spinta dal caro bollette, non da strategie di sostenibilità.",
+            budget: "Il budget è la barriera principale, subito dopo la mancanza di tempo fisico dell'imprenditore che è coinvolto nell'operatività.",
+            search: "Quasi totalmente in standby. Intervengono solo quando c'è il rischio concreto e immediato di perdere una commessa importante."
+        }
+    },
+    medie: {
+        priorities: [50, 70, 80, 55],
+        blockers: [60, 20, 10, 10],
+        buying: [25, 40, 10, 25],
+        metrics: {
+            esg: "92%",
+            search: "65% In Ricerca Attiva"
+        },
+        texts: {
+            filiera: "Pressione altissima. I grandi clienti richiedono compliance ESG rigorosa come pre-requisito per rimanere nell'albo fornitori.",
+            sostenibilita: "Gestione del personale (retention) e adeguamento normativo/ESG sono in cima all'agenda del CDA.",
+            quote: "\"Abbiamo i budget, ma non troviamo figure specializzate sul mercato. I consulenti generalisti che abbiamo provato non capiscono i nostri processi produttivi.\"",
+            azioni: "Hanno già figure dedicate (RSPP o Quality Manager) che fanno anche da referenti ESG, ma sono sovraccarichi. Hanno provato consulenze con risultati misti.",
+            budget: "Il budget c'è per progetti strategici. Il vero blocco è trovare il partner esterno giusto che unisca competenze tecniche a visione strategica.",
+            search: "Ricerca molto attiva. Stanno valutando piattaforme software e società di consulenza strutturate per automatizzare la raccolta dati."
+        }
+    }
+};
+
+const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            position: 'bottom',
+            labels: { font: { family: 'Segoe UI' }, color: '#3f3f46' }
+        }
+    }
+};
+
+let prioritiesChart, blockersChart, buyingChart;
+
+function initCharts() {
+    const ctxPriorities = document.getElementById('prioritiesChart').getContext('2d');
+    prioritiesChart = new Chart(ctxPriorities, {
+        type: 'bar',
+        data: {
+            labels: ['Costi/Margini', 'Personale', 'Normative/ESG', 'Supply Chain'],
+            datasets: [{
+                label: 'Livello di priorità percepite (%)',
+                data: dataStore.totale.priorities,
+                backgroundColor: '#0d9488',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            ...commonOptions,
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+
+    const ctxBlockers = document.getElementById('blockersChart').getContext('2d');
+    blockersChart = new Chart(ctxBlockers, {
+        type: 'doughnut',
+        data: {
+            labels: ['Mancanza Competenze', 'Mancanza Tempo', 'Mancanza Budget', 'Bassa Priorità'],
+            datasets: [{
+                data: dataStore.totale.blockers,
+                backgroundColor: ['#1c1917', '#57534e', '#a8a29e', '#d6d3d1'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            ...commonOptions,
+            cutout: '65%'
+        }
+    });
+
+    const ctxBuying = document.getElementById('buyingChart').getContext('2d');
+    buyingChart = new Chart(ctxBuying, {
+        type: 'polarArea',
+        data: {
+            labels: ['Fiducia/Referenze', 'Pragmatismo', 'Prezzo', 'Casi Studio'],
+            datasets: [{
+                data: dataStore.totale.buying,
+                backgroundColor: [
+                    'rgba(15, 118, 110, 0.8)',
+                    'rgba(20, 184, 166, 0.8)',
+                    'rgba(94, 234, 212, 0.8)',
+                    'rgba(45, 212, 191, 0.8)'
+                ]
+            }]
+        },
+        options: {
+            ...commonOptions,
+            scales: { r: { beginAtZero: true, max: 50, ticks: { display: false } } }
+        }
+    });
+}
+
+function updateDashboard(segment) {
+    const data = dataStore[segment];
+    
+    prioritiesChart.data.datasets[0].data = data.priorities;
+    prioritiesChart.update();
+    
+    blockersChart.data.datasets[0].data = data.blockers;
+    blockersChart.update();
+    
+    buyingChart.data.datasets[0].data = data.buying;
+    buyingChart.update();
+
+    document.getElementById('metric-esg').textContent = data.metrics.esg;
+    document.getElementById('metric-search').textContent = data.metrics.search;
+
+    const quoteBox = document.getElementById('quote-main');
+    quoteBox.style.opacity = 0;
+    setTimeout(() => {
+        document.getElementById('text-filiera').textContent = data.texts.filiera;
+        document.getElementById('text-sostenibilita').textContent = data.texts.sostenibilita;
+        quoteBox.textContent = data.texts.quote;
+        document.getElementById('text-azioni').textContent = data.texts.azioni;
+        document.getElementById('text-budget').textContent = data.texts.budget;
+        document.getElementById('text-search').textContent = data.texts.search;
+        quoteBox.style.opacity = 1;
+    }, 300);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initCharts();
+
+    const buttons = document.querySelectorAll('.filter-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            buttons.forEach(b => b.classList.remove('active', 'bg-teal-700', 'text-white', 'border-teal-700'));
+            buttons.forEach(b => b.classList.add('text-zinc-700'));
+            
+            const target = e.target;
+            target.classList.remove('text-zinc-700');
+            target.classList.add('active', 'bg-teal-700', 'text-white', 'border-teal-700');
+            
+            const segment = target.getAttribute('data-segment');
+            updateDashboard(segment);
+        });
+    });
+});
+</script>
+
+</body>
+</html>
